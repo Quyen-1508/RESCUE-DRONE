@@ -1,0 +1,55 @@
+#include <ESP8266WiFi.h>
+
+const char* ssid = "International University";
+const char* password = "";
+
+const char* host = "10.236.51.148"; // IP của laptop
+const uint16_t port = 8880;
+
+WiFiClient client;
+
+void setup() {
+  Serial.begin(115200);  // UART từ Arduino
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.println("Đang kết nối WiFi...");
+  }
+  Serial.println("Đã kết nối WiFi");
+
+  // Kết nối TCP tới laptop
+  while (!client.connect(host, port)) {
+    Serial.println("Đang kết nối đến server...");
+    delay(1000);
+  }
+  Serial.println("Đã kết nối tới server");
+}
+
+void loop() {
+  if (Serial.available()) {
+    String data = Serial.readStringUntil('\n');
+    Serial.println("Nhận được: " + data);
+    data.trim();  // Xóa ký tự trắng đầu/cuối
+
+    // Gửi dữ liệu sang laptop qua TCP
+    client.println(data);
+
+    // Tách latitude và longitude để in ra
+    float latIndex = data.indexOf("LAT:");
+    float lonIndex = data.indexOf("LON:");
+
+    if (latIndex != -1 && lonIndex != -1) {
+      String lat = data.substring(latIndex + 4, data.indexOf(',', latIndex));
+      String lon = data.substring(lonIndex + 4);
+
+      Serial.println("---------------");
+      Serial.print("Latitude: ");
+      Serial.println(lat);
+      Serial.print("Longitude: ");
+      Serial.println(lon);
+      Serial.println("---------------");
+    } else {
+      Serial.println("Dữ liệu không đúng định dạng");
+    }
+  }
+}

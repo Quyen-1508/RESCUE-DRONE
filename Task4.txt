@@ -1,0 +1,53 @@
+#include <ESP8266WiFi.h>
+
+WiFiClient client;
+WiFiServer server(80);
+
+/* WiFi settings */
+const char* ssid = "Tem Tem";
+const char* password = "thanhhhne";
+
+/* LED pin */
+const int led = 14;  // GPIO4 (D2)
+
+void setup() {
+    pinMode(led, OUTPUT);
+    digitalWrite(led, LOW); // Mặc định LED tắt
+    Serial.begin(115200);
+    connectWiFi();
+    server.begin();
+}
+
+void loop() {
+    client = server.available();
+    if (!client) return;
+    
+    String data = checkClient();
+    
+    if (data == "on") {
+        digitalWrite(led, HIGH);
+    } else if (data == "off") {
+        digitalWrite(led, LOW);
+    }
+}
+
+String checkClient() {
+    while (!client.available()) delay(1);
+    String request = client.readStringUntil('\r');
+    request.remove(0, 5);
+    request.remove(request.length() - 9, 9);
+    Serial.println(request);
+    return request;
+}
+
+void connectWiFi() {
+    Serial.println("Connecting to WiFi...");
+    WiFi.begin(ssid, password);
+    while (WiFi.status() != WL_CONNECTED) {
+        delay(300);
+        Serial.print("..");
+    }
+    Serial.println("\nWiFi connected");
+    Serial.print("NodeMCU IP: ");
+    Serial.println(WiFi.localIP());
+}
